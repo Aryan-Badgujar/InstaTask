@@ -238,3 +238,9 @@ Watching anime and Investing.
 * **Fun / Interesting Fact:** Fast learner only if I don't worry about it
 * **Hobbies & Interests:** Dancing, Painting, Exploring New Stuffs
 * **Author:** Snehansu Stitaprangya
+### Snehansu
+
+* **Roll Number:** EE25B131
+* **Fun / Interesting Fact:** Still figuring out what to do in lyf
+* **Hobbies & Interests:** Sleeping
+* **Author:** Sushree Subhakankhi
