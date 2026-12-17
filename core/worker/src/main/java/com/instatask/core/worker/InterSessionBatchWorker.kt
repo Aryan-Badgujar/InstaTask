@@ -171,27 +171,24 @@ class InterSessionBatchWorker @AssistedInject constructor(
 
     private suspend fun advanceParentPlanInPlace(planId: String, completedStepIndex: Int) {
         val plan = dao.getPlanById(planId) ?: return
-        val nextStep = plan.steps
-            .filter { it.index > completedStepIndex }
-            .minByOrNull { it.index }
-        val updatedSteps = plan.steps.map { step ->
-            when {
-                step.index <= completedStepIndex -> step.copy(status = StepStatus.COMPLETED)
-                step.index == nextStep?.index -> step.copy(status = StepStatus.CURRENT)
-                else -> step.copy(status = StepStatus.PENDING)
-            }
-        }
+        val result = PlanProgression.calculateAdvancement(
+            status = plan.status,
+            steps = plan.steps,
+            completedStepIndex = completedStepIndex,
+        ) ?: return
+
         val updatedPlan = plan.copy(
-            steps = updatedSteps,
-            currentStepIndex = nextStep?.index ?: (completedStepIndex + 1),
-            status = if (nextStep == null) PlanStatus.COMPLETED else PlanStatus.ACTIVE,
+            steps = result.updatedSteps,
+            currentStepIndex = result.newCurrentStepIndex,
+            status = result.newStatus,
             updatedAtEpochMs = System.currentTimeMillis(),
         )
         dao.updatePlan(updatedPlan)
         dao.updatePlanReelMarkdown(
             plan.planReelId,
-            PlanMarkdownFormatter.renderPlanReel(plan.goalTitle, updatedSteps),
+            PlanMarkdownFormatter.renderPlanReel(plan.goalTitle, result.updatedSteps),
         )
+        val nextStep = result.nextStep
         if (nextStep != null && dao.getActiveTaskForPlanStep(planId, nextStep.index) == null) {
             createTaskForPlanStep(updatedPlan, nextStep)
         }
