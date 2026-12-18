@@ -7,7 +7,6 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.instatask.core.ai.LocalRagRetriever
 import com.instatask.core.ai.TaskIntelligenceEngine
-import com.instatask.core.database.ChatMessageEntity
 import com.instatask.core.database.CommentEntity
 import com.instatask.core.database.InstaTaskDatabase
 import com.instatask.core.database.InstaTaskDao
@@ -44,14 +43,16 @@ class InterSessionBatchWorker @AssistedInject constructor(
 
         if (chats.isNotEmpty() || comments.isNotEmpty()) {
             val activeTasks = dao.getActiveTasks()
-            val delta = aiEngine.extractUserDelta(
-                rawNotesAndComments = chats.map { it.text } + comments.map { it.text },
-                activeTasks = activeTasks.map { it.taskId to it.title },
+            val delta = BatchDeltaCoordinator.extractDelta(
+                chats = chats,
+                comments = comments,
+                activeTasks = activeTasks,
+                aiEngine = aiEngine,
             )
             database.withTransaction {
                 processDelta(delta = delta, comments = comments, activeTasks = activeTasks)
-                dao.markChatsProcessed(chats.map { it.messageId })
-                dao.markCommentsProcessed(comments.map { it.commentId })
+                if (chats.isNotEmpty()) dao.markChatsProcessed(chats.map { it.messageId })
+                if (comments.isNotEmpty()) dao.markCommentsProcessed(comments.map { it.commentId })
                 ensureStarterDeckIfNeeded()
                 rankAndPersistActiveDeck()
             }
